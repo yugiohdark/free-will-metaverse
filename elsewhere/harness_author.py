@@ -274,9 +274,7 @@ def author_once(store, project_id: str, agent_token: str, provider=None, *, requ
                 return {"status": "blocked", "code": "author_reconciliation_required"}
             db.execute("INSERT INTO attempts VALUES (?,?,NULL)", (project_id, request_id))
             db.commit()
-            source = observation.get("current_source") or observation.get("source")
-            if source is None:
-                source = observation.get("latest_source")
+            source = observation.get("source")
             context = AuthorContext(project_id=project_id, version=observation["version"],
                                     charter=policy.charter, notebook=observation.get("notebook", ""),
                                     current_source=SourceBundle.model_validate(source) if source else None,

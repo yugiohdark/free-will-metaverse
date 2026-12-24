@@ -119,7 +119,7 @@ control and avoid concurrent source edits. Use a disposable, secret-free,
 network-disabled container/VM with resource limits for untrusted authoring.
 
 Review the entire resulting artifact before distributing or opening it in a
-trusted Roblox environment. Building is not approval under the resident privacy
+trusted Roblox environment. Building is not approval under the source-review
 workflow. Publishing, Roblox-client capture, livestreaming, purchases, and budget
 changes remain separate operator decisions. Roblox Studio/client runtime testing
 requires a supported workstation; a Linux Rojo build is not a Roblox playtest.

@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 STAGES = ("build", "inspect", "private_publish", "playtest", "release", "stream")
 REMOTE_STAGES = frozenset({"private_publish", "release", "stream"})
+FAILURE_STATUSES = frozenset({"blocked", "failed", "uncertain"})
 
 
 class HarnessError(ValueError):

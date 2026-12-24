@@ -13,7 +13,7 @@ import sys
 import time
 
 from .harness_author import AuthorSettings, BedrockAuthor, DemoAuthor, author_once
-from .harness_types import HarnessError
+from .harness_types import HarnessError, FAILURE_STATUSES
 from dataclasses import replace
 from .harness_cli import _bounded_json, _worker_config
 from .harness_sdk import read_token_file
@@ -95,6 +95,7 @@ def main(argv=None):
             from .harness_funding import FundingPolicy, reconcile_inbox
             funding_policy = FundingPolicy.model_validate(_bounded_json(args.funding_policy, 16384, private=True))
         index = 0
+        failed = False
         while args.forever or index < args.ticks:
             funding = None
             if funding_policy:
@@ -103,10 +104,13 @@ def main(argv=None):
             if funding is not None:
                 result["funding"] = funding
             print(json.dumps(result), flush=True)
+            failed |= any(item.get("status") in FAILURE_STATUSES
+                          for item in [result["author"], *result["worker_steps"]])
+            failed |= bool(funding and funding.get("rejected", 0))
             index += 1
             if args.forever or index < args.ticks:
                 time.sleep(args.interval)
-        return 0
+        return int(failed)
     except KeyboardInterrupt:
         print("Harness runner stopped; reconcile any in-flight platform operation privately.", file=sys.stderr)
         return 130

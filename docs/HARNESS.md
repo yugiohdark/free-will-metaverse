@@ -49,7 +49,7 @@ Install the pinned trusted Rojo executable using [the direct-place instructions]
 
 The default author is a **scripted synthetic demonstration**, not AI inference. It produces a real place file, runs a real Rojo build and real structural inspection, and persists the cycle. It does not invoke Roblox. A completed run means its *configured stages* completed: a build/inspect-only project is not gameplay verified.
 
-`--ticks` is bounded. `--forever --interval 60` is explicit ongoing operation; no installation command starts services. Use a service manager only after testing the dedicated account, working directory, credentials and stop behavior. Artifact storage needs operator retention/backups; no unbounded public deployment is implied.
+`--ticks` is bounded. Bounded runner/worker commands return exit code **1** if they observe a blocked, failed or uncertain outcome (or the runner rejects a funding record); successful progress, idle and pending-review alone return **0**. JSON still reports the exact state: zero does not mean gameplay or publication occurred. An earlier failed tick is not hidden by a later successful tick. `--forever --interval 60` continues reporting statuses rather than exiting on a blocked job; interrupting the local runner returns 130. No installation command starts services. Use a service manager only after testing the dedicated account, working directory, credentials and stop behavior. Artifact storage needs operator retention/backups; no unbounded public deployment is implied.
 
 ## Turn on managed creative inference
 

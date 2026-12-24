@@ -11,7 +11,7 @@ from pathlib import Path
 import sys
 
 from .harness_sdk import HarnessClient
-from .harness_types import STAGES
+from .harness_types import STAGES, FAILURE_STATUSES
 from .harness_cli import _Parser as Parser, _worker_config
 
 
@@ -66,7 +66,7 @@ def main(argv=None):
             print(json.dumps({key: result[key] for key in ("status", "stage", "run_id", "code") if key in result}))
             if result.get("status") in {"idle", "blocked", "failed", "uncertain"}:
                 break
-        return 0
+        return int(result.get("status") in FAILURE_STATUSES)
     except Exception:
         print("Remote worker failed or is blocked; no automatic retries. Reconcile uncertain operations.", file=sys.stderr)
         return 1

@@ -18,7 +18,7 @@ import stat
 import sys
 
 from .harness_sdk import _read_file, read_token_file
-from .harness_types import ProjectPolicy, Settlement, StageResult, STAGES, SourceBundle, SubmitRequest
+from .harness_types import ProjectPolicy, Settlement, StageResult, STAGES, SourceBundle, SubmitRequest, FAILURE_STATUSES
 
 
 class _Parser(argparse.ArgumentParser):
@@ -149,6 +149,7 @@ def main(argv=None):
         store = HarnessStore(root)
         command = args.command
         output = {"status": "ok"}
+        exit_code = 0
         if command == "init":
             pass
         elif command == "provision":
@@ -234,8 +235,9 @@ def main(argv=None):
                     status = "other"
                 counts[status] = counts.get(status, 0) + 1
             output = {"ticks": args.ticks, "statuses": counts, "worker_costs": "external/unmetered"}
+            exit_code = int(bool(FAILURE_STATUSES.intersection(counts)))
         print(json.dumps(output, allow_nan=False, separators=(",", ":")))
-        return 0
+        return exit_code
     except KeyboardInterrupt:
         print("error: interrupted; dispatched operations may still have effects", file=sys.stderr)
         return 130
