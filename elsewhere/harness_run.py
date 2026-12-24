@@ -14,7 +14,9 @@ import time
 
 from .harness_author import AuthorSettings, BedrockAuthor, DemoAuthor, author_once
 from .harness_types import HarnessError
-from .place_publish import _read_file
+from dataclasses import replace
+from .harness_cli import _bounded_json, _worker_config
+from .harness_sdk import read_token_file
 
 
 def cycle(store, project_id, agent_token, worker_token, worker_config, *, provider=None):
@@ -54,7 +56,6 @@ class Parser(argparse.ArgumentParser):
 
 def main(argv=None):
     from .harness_store import HarnessStore
-    from .harness_workers import WorkerConfig
 
     parser = Parser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--root", required=True, type=Path)
@@ -79,33 +80,20 @@ def main(argv=None):
             raise HarnessError("Ticks/interval outside bounds")
         settings = AuthorSettings()
         if args.author_settings:
-            settings = AuthorSettings.model_validate_json(_read_file(args.author_settings, 16384, private=True))
+            settings = AuthorSettings.model_validate(_bounded_json(args.author_settings, 16384, private=True))
         provider = DemoAuthor() if settings.mode == "demo" else BedrockAuthor(settings)
-        config = {}
-        if args.worker_settings:
-            config = json.loads(_read_file(args.worker_settings, 16384, private=True))
-            if not isinstance(config, dict):
-                raise HarnessError("Worker configuration must be an object")
-            for key in ("rojo", "key_file"):
-                if config.get(key) is not None:
-                    config[key] = Path(config[key])
-            for key in ("runtime_command", "stream_command"):
-                if config.get(key) is not None:
-                    if not isinstance(config[key], list) or not all(isinstance(v, str) for v in config[key]):
-                        raise HarnessError("Worker command must be a trusted argument list")
-                    config[key] = tuple(config[key])
+        worker_config = _worker_config(args.worker_settings)
         if args.rojo:
-            config["rojo"] = args.rojo
-        worker_config = WorkerConfig(**config)
-        agent_token = _read_file(args.agent_token_file, 4096, private=True).decode().strip()
-        worker_token = _read_file(args.worker_token_file, 4096, private=True).decode().strip()
+            worker_config = replace(worker_config, rojo=args.rojo)
+        agent_token = read_token_file(args.agent_token_file)
+        worker_token = read_token_file(args.worker_token_file)
         store = HarnessStore(args.root)
         funding_policy = None
         if bool(args.revenue_inbox) != bool(args.funding_policy):
             raise HarnessError("Revenue inbox and funding policy must be configured together")
         if args.funding_policy:
             from .harness_funding import FundingPolicy, reconcile_inbox
-            funding_policy = FundingPolicy.model_validate_json(_read_file(args.funding_policy, 16384, private=True))
+            funding_policy = FundingPolicy.model_validate(_bounded_json(args.funding_policy, 16384, private=True))
         index = 0
         while args.forever or index < args.ticks:
             funding = None

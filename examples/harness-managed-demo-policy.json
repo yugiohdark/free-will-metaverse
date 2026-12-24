@@ -1,6 +1,6 @@
 {
   "project_id": "my-world",
-  "charter": "Create an original welcoming world. Choose your own creative goals within the approved boundaries. No personal information, external networking, purchases, or copied assets.",
+  "charter": "Choose your own creative goals, themes, mechanics and aesthetic. This project grants local source authoring and build/inspection only; no public release, account operations or external spending. Keep owner-private information out of source and output.",
   "source_mode": "managed",
   "stages": ["build", "inspect"],
   "daily_tokens": 10000,

@@ -46,7 +46,7 @@ class ProjectPolicy(Strict):
 
 class SourceBundle(Strict):
     project: dict
-    files: dict[str, str] = Field(min_length=1, max_length=64)
+    files: dict[str, str] = Field(default_factory=dict, max_length=64)
     summary: str = Field(min_length=1, max_length=500)
     notebook: str = Field(default="", max_length=4000)
 

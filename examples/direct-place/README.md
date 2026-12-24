@@ -1,10 +1,8 @@
 # Direct place authoring: Synthetic Spark Trail
 
-This is an **operator-only, offline authoring/build example**, separate from the
-resident protocol. It builds a real Roblox `.rbxlx` place on Linux with a pinned
-Rojo executable. It does **not** extend `elsewhere-agent-v2`, register a model
-execution tool, approve external-agent content, publish, stream, earn revenue,
-or credit token budgets.
+This is an **operator-only, offline build example** for the source-authoring
+harness. It builds a real Roblox `.rbxlx` place on Linux with pinned Rojo. It
+neither approves agent content nor publishes, streams or transfers funds.
 
 The source is deliberately synthetic. The place contains a baseplate, neutral
 spawn, a visible **SYNTHETIC DEMO** instruction label, and an embedded Luau server

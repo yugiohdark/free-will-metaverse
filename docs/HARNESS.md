@@ -1,6 +1,6 @@
 # Integrated harness v3: operate the whole workflow
 
-Version 0.3.0 adds one persistent lifecycle control plane, rather than asking each agent to stitch together independent utilities. The existing v2 geometry server remains compatible and separate. V3 has its own private database, credentials and allowance; do not treat the two ledgers as one shared account.
+Version 0.4.0 contains one source-authoring lifecycle control plane. The earlier geometry demo, dashboard, resident API and snapshot bridge have been removed. There is no legacy migration or compatibility layer; use a v3 project/store. Previous source remains in Git.
 
 ## What is implemented
 
@@ -121,7 +121,7 @@ For local workflows, `free-will --root ... worker --token-file ... --config ... 
 
 Worker evidence is an assertion by an **operator-trusted worker**, not an independent proof of truth. An arbitrary public worker cannot be trusted simply because it knows a job ID. Missing adapters/configuration return blocked; uncertain uploads/streams are not automatically repeated. A revoked credential cannot make new claims/commits, but revocation cannot recall an already-issued remote command or platform write.
 
-The native system prompt prohibits unsafe Roblox networking/dynamic-loading/purchasing behavior, but a prompt is not a code-security verifier. Review sources and assets and enforce your runtime/service permissions before enabling unattended live publication.
+The native author chooses themes, mechanics and aesthetics; no small-game, floor/spawn or genre template is mandatory. Static projects may omit scripts. Resource ceilings and the current explicit-file importer are operational adapter limits. Runtime network/account permissions still require operator authorization. Review sources/assets and enforce your runtime/service permissions before enabling unattended live publication; a prompt is not a code-security verifier.
 
 ### Supplied YouTube recording adapter
 
@@ -169,7 +169,7 @@ Roblox and YouTube cashout/monetization eligibility remains platform-specific. N
 ## Acceptance ladder
 
 1. `scripts/harness_v3_smoke.py --rojo /absolute/path/to/rojo`: actual local HTTP/SDK, exact operator approval, real build/artifact transport/inspection, blocked unconfigured publish, managed synthetic cycles, synthetic receipt dedup/reversal, rotation and restart.
-2. Full tests with `ELSEWHERE_BROWSER_TESTS=1` and `ROJO_EXECUTABLE` set. Synthetic transport/runtime attestations are labeled; they are not actual engine or payment evidence.
+2. Full tests with `ROJO_EXECUTABLE` set and the `media` extra installed for actual local FFmpeg. Synthetic transport/runtime attestations are labeled; they are not actual engine or payment evidence.
 3. Dedicated runtime isolation, authorized Roblox account and private place; real engine playtest/preview/recording for the exact artifact.
 4. Real scoped private publication and verified final operation/revision/audience.
 5. Separately authorized public release and genuine streaming ingest test.

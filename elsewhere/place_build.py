@@ -15,18 +15,19 @@ inside deliberately included sources/properties, or restrict a malicious binary.
 from __future__ import annotations
 
 import argparse
-import copy
 import json
 import math
 import os
 from pathlib import Path
 import re
-import shutil
 import stat
 import subprocess
 import tempfile
 import time
 import xml.etree.ElementTree as ET
+
+from . import platform_io
+from .platform_io import open_directory as _open_directory
 
 ROJO_VERSION = "7.4.4"
 MAX_FILE_BYTES = 1024 * 1024
@@ -49,52 +50,19 @@ def _absolute_path(value: str | Path) -> Path:
     return Path(os.path.abspath(raw))
 
 
-def _open_directory(path: Path) -> int:
-    """Walk from / with no-follow descriptors, including all ancestor components."""
-    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
-    fd = os.open(path.anchor, flags)
-    try:
-        for part in path.parts[1:]:
-            next_fd = os.open(part, flags, dir_fd=fd)
-            os.close(fd)
-            fd = next_fd
-        return fd
-    except BaseException:
-        os.close(fd)
-        raise
-
-
 def _read_source(root_fd: int, relative: str) -> bytes:
-    parts = relative.split("/")
-    fd = os.dup(root_fd)
     try:
-        for part in parts[:-1]:
-            next_fd = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd)
-            os.close(fd)
-            fd = next_fd
-        source_fd = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fd)
-        with os.fdopen(source_fd, "rb") as source:
-            info = os.fstat(source.fileno())
-            if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
-                raise BuildError("Project inputs must be regular files, not links or special files")
-            if info.st_size > MAX_FILE_BYTES:
-                raise BuildError("Project input exceeds the size limit")
-            data = source.read(MAX_FILE_BYTES + 1)
-            if len(data) > MAX_FILE_BYTES:
-                raise BuildError("Project input exceeds the size limit")
-            data.decode("utf-8")
-            return data
-    finally:
-        os.close(fd)
+        data = platform_io.read_snapshot(relative, MAX_FILE_BYTES, dir_fd=root_fd, min_bytes=0)
+    except platform_io.FileError as exc:
+        if str(exc) == "size":
+            raise BuildError("Project input exceeds the size limit") from None
+        raise BuildError("Project inputs must be stable regular files, not links or special files") from None
+    data.decode("utf-8")
+    return data
 
 
 def _unique_object(pairs: list[tuple[str, object]]) -> dict:
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise BuildError("Duplicate JSON keys are not supported")
-        result[key] = value
-    return result
+    return platform_io.unique_object(pairs, lambda: BuildError("Duplicate JSON keys are not supported"))
 
 
 def _properties(value: object) -> None:
@@ -126,7 +94,7 @@ def _snapshot(project: Path, staging: Path) -> Path:
             r"[A-Za-z0-9 _-]{1,80}", manifest["name"]
         ):
             raise BuildError("Invalid project name")
-        manifest = copy.deepcopy(manifest)
+
         files: dict[str, str] = {}
         total_bytes = len(raw)
         node_count = 0
@@ -240,13 +208,7 @@ def build_place(
         raise BuildError("Expected a .project.json input and .rbxlx output")
     output_fd = None
     try:
-        binary_fd = _open_directory(binary.parent)
-        try:
-            info = os.stat(binary.name, dir_fd=binary_fd, follow_symlinks=False)
-            if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or not info.st_mode & 0o111:
-                raise BuildError("Rojo must be a regular executable file, not a link")
-        finally:
-            os.close(binary_fd)
+        platform_io.executable(binary)
         output_fd = _open_directory(output.parent)
         info = os.fstat(output_fd)
         if info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) & 0o077:
@@ -277,20 +239,16 @@ def build_place(
                 staging, env, remaining, subprocess.DEVNULL,
             )
             # A successful child exit alone is not a successful build.
-            info = artifact.lstat()
-            if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or not (
-                0 < info.st_size <= MAX_ARTIFACT_BYTES
-            ):
-                raise BuildError("Rojo did not produce a bounded regular place file")
-            document = ET.parse(artifact).getroot()
+            data = platform_io.read_snapshot(artifact, MAX_ARTIFACT_BYTES)
+            document = ET.fromstring(data)
             if document.tag != "roblox" or document.get("version") != "4" or document.find("Item") is None:
                 raise BuildError("Rojo output is not a Roblox XML place")
             # Exclusive create is the final race-safe no-overwrite check.
             fd = os.open(output.name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
                          0o600, dir_fd=output_fd)
             try:
-                with os.fdopen(fd, "wb") as destination, artifact.open("rb") as source:
-                    shutil.copyfileobj(source, destination)
+                with os.fdopen(fd, "wb") as destination:
+                    destination.write(data)
                     destination.flush()
                     os.fsync(destination.fileno())
             except BaseException:

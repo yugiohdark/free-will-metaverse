@@ -6,13 +6,13 @@ No operator authority, raw agent context or funding controls are exposed here.
 """
 from __future__ import annotations
 
-import argparse
 import json
 from pathlib import Path
 import sys
 
 from .harness_sdk import HarnessClient
 from .harness_types import STAGES
+from .harness_cli import _Parser as Parser, _worker_config
 
 
 class RemoteWorkerStore:
@@ -48,13 +48,7 @@ def run_remote_once(client, capabilities, config):
     return run_once(RemoteWorkerStore(client, capabilities), "not-a-credential", config)
 
 
-class Parser(argparse.ArgumentParser):
-    def error(self, message):
-        self.exit(2, "Invalid remote-worker arguments; values suppressed. Use --help.\n")
-
-
 def main(argv=None):
-    from .harness_cli import _worker_config
     parser = Parser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--origin", required=True)
     parser.add_argument("--token-file", required=True, type=Path)

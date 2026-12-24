@@ -1,15 +1,9 @@
 name: CI
-
-on:
-  push:
-  pull_request:
-
+on: [push, pull_request]
 permissions:
   contents: read
-
 jobs:
   test:
-    name: Python ${{ matrix.python-version }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -17,40 +11,34 @@ jobs:
       matrix:
         python-version: ["3.12", "3.13"]
     env:
-      # Local fixtures only: no paid inference, deployment, or broadcast secrets.
-      ELSEWHERE_BROWSER_TESTS: "1"
       AWS_EC2_METADATA_DISABLED: "true"
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Set up uv
-        uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v6
         with:
-          # Avoid retaining dependency/build caches on the public repository.
           enable-cache: false
-      - name: Install locked project dependencies
-        run: uv sync --locked --extra test --extra broadcast
-      - name: Install Chromium and system dependencies
-        run: uv run --locked playwright install --with-deps chromium
-      - name: Lint Python
-        run: uv run --locked ruff check .
-      - name: Test with local Chromium
-        run: uv run --locked pytest
-      - name: Exercise private review with real local CLI, HTTP and SDK
-        run: uv run --locked python scripts/privacy_smoke.py
-      - name: Check dashboard JavaScript when Node is available
+      - name: Install locked dependencies
+        run: uv sync --locked --extra test --extra media
+      - name: Install pinned Rojo for actual local builds
         shell: bash
         run: |
-          if command -v node >/dev/null 2>&1; then
-            node --check elsewhere/static/dashboard.js
-          else
-            printf '%s\n' 'Node unavailable; JavaScript syntax check skipped.'
-          fi
-      - name: Run offline Roblox bridge mocks
-        run: uv run --no-project --with lupa python roblox/test_bridge.py
+          mkdir -m 700 "$RUNNER_TEMP/rojo"
+          curl --fail --location --proto '=https' --tlsv1.2 \
+            https://github.com/rojo-rbx/rojo/releases/download/v7.4.4/rojo-7.4.4-linux-x86_64.zip \
+            --output "$RUNNER_TEMP/rojo.zip"
+          unzip -j "$RUNNER_TEMP/rojo.zip" rojo -d "$RUNNER_TEMP/rojo"
+          chmod 700 "$RUNNER_TEMP/rojo/rojo"
+          "$RUNNER_TEMP/rojo/rojo" --version
+          printf 'ROJO_EXECUTABLE=%s/rojo/rojo\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+      - name: Lint and test without live accounts
+        run: |
+          uv run --locked ruff check elsewhere tests scripts
+          uv run --locked pytest -q
+          uv run --locked python scripts/harness_v3_smoke.py --rojo "$ROJO_EXECUTABLE"
+      - name: Build distributions
+        run: uv build

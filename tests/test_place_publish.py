@@ -621,5 +621,5 @@ def test_module_cli_in_real_subprocess_dry_run(options):
 
 def test_publisher_not_imported_by_agent_protocol():
     root = Path(__file__).resolve().parents[1] / "elsewhere"
-    for name in ("api.py", "agent_sdk.py", "engine.py", "dispatch.py", "models.py"):
+    for name in ("harness_api.py", "harness_sdk.py", "harness_author.py", "harness_types.py"):
         assert "place_publish" not in (root / name).read_text()

@@ -45,9 +45,7 @@ import math
 import os
 from pathlib import Path
 import re
-import selectors
 import signal
-import stat
 import struct
 import subprocess
 import tempfile
@@ -55,6 +53,7 @@ import time
 import zlib
 
 from . import place_build, place_inspect, place_publish
+from . import platform_io
 from .harness_types import STAGES, SourceBundle, StageResult
 
 MAX_ARTIFACT = 16 * 1024 * 1024
@@ -104,19 +103,10 @@ def _read_output(directory_fd: int, name: str) -> bytes:
     """Only fixed basenames; no path resolution after the adapter has run."""
     if name not in {"place.rbxlx", "preview.png", "recording.mp4", "playtest.json"}:
         raise _Failure("invalid_output_name")
-    fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory_fd)
-    with os.fdopen(fd, "rb") as handle:
-        before = os.fstat(handle.fileno())
-        if (not stat.S_ISREG(before.st_mode) or before.st_nlink != 1
-                or before.st_uid != os.getuid() or not 0 < before.st_size <= MAX_ARTIFACT):
-            raise _Failure("invalid_output_file")
-        data = handle.read(MAX_ARTIFACT + 1)
-        after = os.fstat(handle.fileno())
-        fields = ("st_dev", "st_ino", "st_size", "st_mtime_ns", "st_ctime_ns", "st_nlink")
-        if (len(data) != before.st_size or len(data) > MAX_ARTIFACT
-                or any(getattr(before, key) != getattr(after, key) for key in fields)):
-            raise _Failure("changed_output_file")
-        return data
+    try:
+        return platform_io.read_snapshot(name, MAX_ARTIFACT, dir_fd=directory_fd, owner=True)
+    except platform_io.FileError as exc:
+        raise _Failure("changed_output_file" if str(exc) == "changed" else "invalid_output_file") from None
 
 
 def _validate_png(data: bytes):
@@ -184,12 +174,7 @@ def _validate_recording(data: bytes):
 
 
 def _unique(pairs):
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise _Failure("invalid_adapter_result")
-        result[key] = value
-    return result
+    return platform_io.unique_object(pairs, lambda: _Failure("invalid_adapter_result"))
 
 
 def _command_check(command, workspace):
@@ -200,15 +185,8 @@ def _command_check(command, workspace):
     if not binary.is_absolute() or ".." in binary.parts or binary.is_relative_to(workspace):
         raise _Failure("invalid_adapter_command", "blocked")
     try:
-        fd = place_build._open_directory(binary.parent)
-        try:
-            info = os.stat(binary.name, dir_fd=fd, follow_symlinks=False)
-            if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or not info.st_mode & 0o111
-                    or info.st_mode & 0o022):
-                raise _Failure("invalid_adapter_command", "blocked")
-        finally:
-            os.close(fd)
-    except OSError:
+        platform_io.executable(binary, forbidden_mode=0o022)
+    except (OSError, platform_io.FileError):
         raise _Failure("invalid_adapter_command", "blocked") from None
 
 
@@ -221,46 +199,14 @@ def _invoke_adapter(command, request, workspace, timeout):
     process = subprocess.Popen(command, cwd=workspace, env=env, shell=False,
                                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                close_fds=True, start_new_session=True)
-    output, total, sent = bytearray(), 0, 0
     deadline = time.monotonic() + timeout
     try:
-        with selectors.DefaultSelector() as selector:
-            for pipe, events in ((process.stdin, selectors.EVENT_WRITE),
-                                 (process.stdout, selectors.EVENT_READ),
-                                 (process.stderr, selectors.EVENT_READ)):
-                os.set_blocking(pipe.fileno(), False)
-                selector.register(pipe, events)
-            while selector.get_map():
-                remaining = deadline - time.monotonic()
-                if remaining <= 0:
-                    raise _Failure("adapter_timeout")
-                for key, _ in selector.select(min(remaining, 0.1)):
-                    pipe = key.fileobj
-                    if pipe is process.stdin:
-                        try:
-                            sent += os.write(pipe.fileno(), payload[sent:sent + 4096])
-                        except BrokenPipeError:
-                            sent = len(payload)
-                        if sent == len(payload):
-                            selector.unregister(pipe)
-                            pipe.close()
-                    else:
-                        chunk = os.read(pipe.fileno(), 4096)
-                        if not chunk:
-                            selector.unregister(pipe)
-                            pipe.close()
-                            continue
-                        total += len(chunk)
-                        if pipe is process.stdout:
-                            output.extend(chunk)
-                        if total > MAX_OUTPUT or len(output) > MAX_STDOUT:
-                            raise _Failure("adapter_output_limit")
-            try:
-                returncode = process.wait(timeout=max(0.001, deadline - time.monotonic()))
-            except subprocess.TimeoutExpired:
-                raise _Failure("adapter_timeout") from None
-            if returncode != 0:
-                raise _Failure("adapter_exit")
+        output = platform_io.exchange(process, payload=payload, deadline=deadline,
+            max_stdout=MAX_STDOUT, max_output=MAX_OUTPUT, clock=time.monotonic,
+            timeout_error=lambda: _Failure("adapter_timeout"),
+            limit_error=lambda: _Failure("adapter_output_limit"))
+        if process.returncode != 0:
+            raise _Failure("adapter_exit")
     finally:
         # Reap the process and its ordinary descendants even on successful exit.
         # Deliberately daemonizing/escaping adapters require an external supervisor.

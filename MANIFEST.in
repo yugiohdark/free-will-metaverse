@@ -1,11 +1,12 @@
-include docs/DIRECT_AUTHORING.md
+include SECURITY.md
+include CONTRIBUTING.md
+include CODE_OF_CONDUCT.md
+recursive-include docs *.md
 include examples/direct-place/README.md
 include examples/direct-place/default.project.json
 include examples/direct-place/src/SparkTrail.server.luau
-include scripts/direct_place_smoke.py
-include docs/HARNESS.md
-include docs/HARNESS_V3_CONTRACT.md
 include examples/harness-external-policy.json
 include examples/harness-managed-demo-policy.json
 include examples/workers/README.md
+include scripts/direct_place_smoke.py
 include scripts/harness_v3_smoke.py

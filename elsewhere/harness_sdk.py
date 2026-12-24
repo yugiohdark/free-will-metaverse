@@ -14,8 +14,9 @@ import os
 from pathlib import Path
 import re
 import ssl
-import stat
 from urllib.parse import urlsplit
+
+from .platform_io import read_snapshot
 
 JSON_LIMIT = 2 * 1024 * 1024
 ARTIFACT_LIMIT = 16 * 1024 * 1024
@@ -29,31 +30,30 @@ class HarnessClientError(RuntimeError):
         super().__init__(code if status is None else f"{code} (HTTP {status})")
 
 
+def _read_file(path: str | Path, limit: int, *, private=False) -> bytes:
+    """Bounded, no-follow intake; check the opened inode, not a prior path stat."""
+    return read_snapshot(path, limit, min_bytes=0, owner=private and hasattr(os, "getuid"),
+                         forbidden_mode=0o077 if private else 0)
+
+
+def _header_value(value, maximum=4096):
+    return (isinstance(value, str) and 20 <= len(value) <= maximum
+            and all(32 < ord(c) < 127 for c in value))
+
+
 def read_token_file(path: str | Path) -> str:
-    """Read an owner-only regular, singly linked file without following a symlink.
+    """Read an owner-only, singly linked file; reject links in any path component.
 
 POSIX ownership/mode enforcement is tested on Linux. Windows ACL isolation must
 be provisioned independently; POSIX mode bits are not a Windows ACL guarantee.
 """
-    fd = None
     try:
-        path = Path(path)
-        if path.is_symlink():
-            raise ValueError()
-        fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | getattr(os, "O_NOFOLLOW", 0))
-        info = os.fstat(fd)
-        if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_mode & 0o077 or
-                info.st_size > 4096 or (hasattr(os, "getuid") and info.st_uid != os.getuid())):
-            raise ValueError()
-        token = os.read(fd, 4097).decode("ascii").strip()
-        if not 20 <= len(token) <= 4096 or any(ord(c) <= 32 or ord(c) >= 127 for c in token):
+        token = _read_file(path, 4096, private=True).decode("ascii").strip()
+        if not _header_value(token):
             raise ValueError()
         return token
     except Exception:
         raise HarnessClientError("invalid_token_file") from None
-    finally:
-        if fd is not None:
-            os.close(fd)
 
 
 def _origin(value):
@@ -110,7 +110,7 @@ class HarnessClient:
         if data is not None:
             if not isinstance(data, bytes) or len(data) > ARTIFACT_LIMIT:
                 raise HarnessClientError("invalid_artifact")
-            if not isinstance(lease, str) or not 20 <= len(lease) <= 200 or any(ord(c) <= 32 or ord(c) >= 127 for c in lease):
+            if not _header_value(lease, 200):
                 raise HarnessClientError("invalid_lease")
             body = data
             headers.update({"Content-Type": "application/octet-stream", "X-Harness-Lease": lease})

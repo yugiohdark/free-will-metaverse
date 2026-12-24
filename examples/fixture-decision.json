@@ -1,1 +1,0 @@
-{"summary":"Offline external-client fixture: place a blue stone","memory":"Transport smoke test only; not model-generated.","actions":[{"type":"put","id":"blue-stone","position":[20,3,0],"size":[4,6,4],"color":[60,120,220],"material":"Slate","shape":"Block"}]}

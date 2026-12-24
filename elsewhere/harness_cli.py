@@ -17,7 +17,7 @@ import secrets
 import stat
 import sys
 
-from .harness_sdk import read_token_file
+from .harness_sdk import _read_file, read_token_file
 from .harness_types import ProjectPolicy, Settlement, StageResult, STAGES, SourceBundle, SubmitRequest
 
 
@@ -27,26 +27,9 @@ class _Parser(argparse.ArgumentParser):
         self.exit(2, "error: invalid arguments; use --help\n")
 
 
-def _bounded_json(path, limit=2 * 1024 * 1024):
-    fd = None
-    try:
-        path = Path(path)
-        if path.is_symlink():
-            raise ValueError()
-        fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | getattr(os, "O_NOFOLLOW", 0))
-        info = os.fstat(fd)
-        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > limit:
-            raise ValueError()
-        with os.fdopen(fd, "rb") as handle:
-            fd = None
-            raw = handle.read(limit + 1)
-        if len(raw) > limit:
-            raise ValueError()
-        from .harness_api import _json
-        return _json(raw)
-    finally:
-        if fd is not None:
-            os.close(fd)
+def _bounded_json(path, limit=2 * 1024 * 1024, *, private=False):
+    from .harness_api import _json
+    return _json(_read_file(path, limit, private=private))
 
 
 def _private_output(root: Path, path: Path, data: bytes):
@@ -79,53 +62,45 @@ def parser():
     p = _Parser(description=__doc__)
     p.add_argument("--root", type=Path, default=Path.home() / ".local/share/free-will-harness", help="owner-private v3 runtime root")
     commands = p.add_subparsers(dest="command", required=True, parser_class=_Parser)
-    commands.add_parser("init", help="initialize private local store")
-    c = commands.add_parser("provision", help="create project from strict policy JSON; no funds granted")
-    c.add_argument("--policy", type=Path, required=True)
-    c = commands.add_parser("issue", help="generate/rotate scoped credential into private file; never prints token")
-    c.add_argument("project_id")
-    c.add_argument("--role", choices=["agent", "worker"], required=True)
+
+    def command(name, help, *positionals, **required):
+        c = commands.add_parser(name, help=help)
+        for field in positionals:
+            c.add_argument(field)
+        for field, options in required.items():
+            c.add_argument("--" + field.replace("_", "-"), required=True,
+                           **(options if isinstance(options, dict) else {"type": options}))
+        return c
+
+    command("init", "initialize private local store")
+    command("provision", "create project from strict policy JSON; no funds granted", policy=Path)
+    c = command("issue", "generate/rotate scoped credential into private file; never prints token", "project_id",
+                role={"choices": ["agent", "worker"]},
+                token_file={"type": Path, "help": "new file under --root; existing file is not overwritten"})
     c.add_argument("--stages", nargs="+", choices=STAGES, help="required explicit stage scope for workers only")
-    c.add_argument("--token-file", type=Path, required=True, help="new file under --root; existing file is not overwritten")
-    c = commands.add_parser("review", help="export immutable candidate privately for exact digest review")
-    c.add_argument("run_id")
-    c.add_argument("--output", type=Path, required=True, help="new private JSON file under --root")
-    c = commands.add_parser("approve", help="approve exact reviewed digest locally, never over HTTP")
-    c.add_argument("run_id")
-    c.add_argument("--digest", required=True)
+    command("review", "export immutable candidate privately for exact digest review", "run_id",
+            output={"type": Path, "help": "new private JSON file under --root"})
+    command("approve", "approve exact reviewed digest locally, never over HTTP", "run_id", digest=str)
     for name in ("status", "pause", "resume", "revoke"):
-        c = commands.add_parser(name, help="local operator project " + name)
-        c.add_argument("project_id")
-    c = commands.add_parser("retry", help="retry blocked/failed stage; uncertain stages require reconcile")
-    c.add_argument("run_id")
-    c = commands.add_parser("reconcile", help="resolve uncertain stage using independently verified result/evidence JSON")
-    c.add_argument("run_id")
-    c.add_argument("--result", type=Path, required=True)
-    c = commands.add_parser("record-settlement", help="import private authoritative monetary record, not a transfer or earnings claim")
-    c.add_argument("project_id")
-    c.add_argument("--record", type=Path, required=True, help="strict Settlement JSON with stable source/receipt identity")
-    c = commands.add_parser("allocate", help="allocate settled funds to native codegen; does not raise hard caps or pay worker costs")
-    c.add_argument("project_id")
-    c.add_argument("--source", required=True)
-    c.add_argument("--receipt-id", required=True)
-    c.add_argument("--amount-micro-usd", type=int, required=True)
-    c = commands.add_parser("reconcile-author", help="resolve an interrupted native author conservatively; never repeat inference")
-    c.add_argument("project_id")
-    c.add_argument("request_id")
-    c = commands.add_parser("restore-source", help="re-run a previously completed approved source through all current gates")
-    c.add_argument("run_id")
-    c.add_argument("--agent-token-file", required=True, type=Path)
-    c.add_argument("--request-id", required=True, help="stable replay-safe restoration request ID")
-    c = commands.add_parser("reconcile-inbox", help="reconcile upstream-verified settlement files under an operator funding policy")
-    c.add_argument("project_id")
-    c.add_argument("--inbox", required=True, type=Path)
-    c.add_argument("--policy", required=True, type=Path)
-    c = commands.add_parser("serve", help="serve agent/worker-only API; remote binds require an external TLS proxy")
+        command(name, "local operator project " + name, "project_id")
+    command("retry", "retry blocked/failed stage; uncertain stages require reconcile", "run_id")
+    command("reconcile", "resolve uncertain stage using independently verified result/evidence JSON",
+            "run_id", result=Path)
+    command("record-settlement", "import private authoritative monetary record, not a transfer or earnings claim",
+            "project_id", record={"type": Path, "help": "strict Settlement JSON with stable source/receipt identity"})
+    command("allocate", "allocate settled funds to native codegen; does not raise hard caps or pay worker costs",
+            "project_id", source=str, receipt_id=str, amount_micro_usd=int)
+    command("reconcile-author", "resolve an interrupted native author conservatively; never repeat inference",
+            "project_id", "request_id")
+    command("restore-source", "re-run a previously completed approved source through all current gates", "run_id",
+            agent_token_file=Path, request_id={"help": "stable replay-safe restoration request ID"})
+    command("reconcile-inbox", "reconcile upstream-verified settlement files under an operator funding policy",
+            "project_id", inbox=Path, policy=Path)
+    c = command("serve", "serve agent/worker-only API; remote binds require an external TLS proxy")
     c.add_argument("--host", default="127.0.0.1")
     c.add_argument("--port", type=int, default=8765)
     c.add_argument("--allow-public-bind", action="store_true", help="explicit grant: terminate TLS at trusted proxy; no request/header/body logs; do not expose plaintext port")
-    c = commands.add_parser("worker", help="run operator-trusted adapters; external/unmetered costs, no automatic service")
-    c.add_argument("--token-file", type=Path, required=True)
+    c = command("worker", "run operator-trusted adapters; external/unmetered costs, no automatic service", token_file=Path)
     c.add_argument("--config", type=Path, help="private WorkerConfig JSON; live/command enablement defaults false")
     group = c.add_mutually_exclusive_group()
     group.add_argument("--once", action="store_true", help="one tick (default)")
@@ -137,10 +112,7 @@ def _worker_config(path):
     from .harness_workers import WorkerConfig
     if path is None:
         return WorkerConfig()
-    info = path.stat()
-    if info.st_mode & 0o077 or (hasattr(os, "getuid") and info.st_uid != os.getuid()):
-        raise ValueError()
-    data = _bounded_json(path, 16384)
+    data = _bounded_json(path, 16384, private=True)
     if set(data) - {field.name for field in fields(WorkerConfig)}:
         raise ValueError()
     for key in ("rojo", "key_file"):

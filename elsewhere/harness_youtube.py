@@ -55,7 +55,6 @@ import re
 import selectors
 import signal
 import ssl
-import stat
 import subprocess
 import sys
 import tempfile
@@ -63,6 +62,7 @@ import time
 from urllib.parse import urlencode
 
 from . import harness_workers as workers
+from . import platform_io
 from .place_build import _open_directory
 
 YOUTUBE_INGEST = "rtmps://a.rtmps.youtube.com:443/live2/"
@@ -94,12 +94,7 @@ class Options:
 
 
 def _unique(pairs):
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise Rejected("invalid_json")
-        result[key] = value
-    return result
+    return platform_io.unique_object(pairs, lambda: Rejected("invalid_json"))
 
 
 def _constant(_):
@@ -126,23 +121,10 @@ def _path(value):
 
 def _read_file(path, limit=MAX_FILE, *, private=False):
     path = _path(path)
-    directory = _open_directory(path.parent)
     try:
-        fd = os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
-    finally:
-        os.close(directory)
-    with os.fdopen(fd, "rb") as handle:
-        before = os.fstat(handle.fileno())
-        if (not stat.S_ISREG(before.st_mode) or before.st_nlink != 1 or before.st_uid != os.getuid()
-                or before.st_mode & (0o077 if private else 0o022)
-                or not 0 < before.st_size <= limit):
-            raise Rejected("unsafe_file")
-        data = handle.read(limit + 1)
-        after = os.fstat(handle.fileno())
-        fields = ("st_dev", "st_ino", "st_size", "st_mtime_ns", "st_ctime_ns", "st_nlink", "st_mode")
-        if len(data) != before.st_size or any(getattr(before, f) != getattr(after, f) for f in fields):
-            raise Rejected("changed_file")
-    return data
+        return platform_io.read_snapshot(path, limit, owner=True, forbidden_mode=0o077 if private else 0o022)
+    except platform_io.FileError as exc:
+        raise Rejected("changed_file" if str(exc) == "changed" else "unsafe_file") from None
 
 
 def _secret(path, pattern):
@@ -228,15 +210,10 @@ def _evidence(request, options):
 
 def _executable(path):
     path = _path(path)
-    fd = _open_directory(path.parent)
     try:
-        info = os.stat(path.name, dir_fd=fd, follow_symlinks=False)
-        if (not stat.S_ISREG(info.st_mode) or info.st_uid not in {0, os.getuid()}
-                or info.st_nlink != 1 or info.st_mode & 0o022 or not info.st_mode & 0o111):
-            raise Rejected("unsafe_encoder")
-    finally:
-        os.close(fd)
-    return str(path)
+        return platform_io.executable(path, owner=True, forbidden_mode=0o022)
+    except platform_io.FileError:
+        raise Rejected("unsafe_encoder") from None
 
 
 def _spawn(command, directory, *, progress=False):
@@ -271,24 +248,11 @@ def _validate_media(ffmpeg, recording, duration):
         "-map", "0:v:0", "-map", "0:a:0?", "-t", str(duration),
         "-threads", "2", "-progress", "pipe:1", "-f", "null", "-"]
     process = _spawn(command, recording.parent, progress=True)
-    output = bytearray()
     deadline = time.monotonic() + 15
     try:
-        with selectors.DefaultSelector() as selector:
-            os.set_blocking(process.stdout.fileno(), False)
-            selector.register(process.stdout, selectors.EVENT_READ)
-            while selector.get_map():
-                if time.monotonic() >= deadline:
-                    raise Rejected("recording_decode_timeout")
-                for event, _ in selector.select(0.1):
-                    chunk = os.read(event.fd, 4096)
-                    if not chunk:
-                        selector.unregister(event.fileobj)
-                        continue
-                    output.extend(chunk)
-                    if len(output) > MAX_HTTP:
-                        raise Rejected("recording_decode_limit")
-        process.wait(timeout=max(0.01, deadline - time.monotonic()))
+        output = platform_io.exchange(process, deadline=deadline, max_stdout=MAX_HTTP, max_output=MAX_HTTP,
+            clock=time.monotonic, timeout_error=lambda: Rejected("recording_decode_timeout"),
+            limit_error=lambda: Rejected("recording_decode_limit"))
         timestamps = re.findall(rb"(?m)^out_time_us=([0-9]+)$", output)
         frames = re.findall(rb"(?m)^frame=([0-9]+)$", output)
         if (process.returncode != 0 or not timestamps or not frames or int(frames[-1]) < 1

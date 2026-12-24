@@ -3,7 +3,7 @@
 Behind a remote TLS proxy, explicitly configure the bind and preserve Authorization.
 Never enable request-header/body logging at the proxy. Bearer identities are derived
 here, but the store MUST recheck role, credential and lease inside each transaction.
-This app deliberately does not mount or change the older resident geometry API.
+Only agent and worker routes are mounted; operator controls remain local-only.
 """
 from __future__ import annotations
 
@@ -14,26 +14,16 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
+from .harness_sdk import ARTIFACT_LIMIT, ARTIFACT_NAMES, JSON_LIMIT, _header_value
 from .harness_types import ClaimRequest, CompleteRequest, HarnessError, SubmitRequest
+from .platform_io import unique_object as _object
 
-JSON_LIMIT = 2 * 1024 * 1024
-ARTIFACT_LIMIT = 16 * 1024 * 1024
-ARTIFACT_NAMES = frozenset({"place.rbxlx", "preview.png", "recording.mp4", "playtest.json"})
 RUN_PATH = re.compile(r"^/v3/runs/([A-Za-z0-9_-]{1,128})/(complete|artifacts/([A-Za-z0-9.]+))$")
 
 
 class _HTTPError(Exception):
     def __init__(self, status, code):
         self.status, self.code = status, code
-
-
-def _object(pairs):
-    value = {}
-    for key, item in pairs:
-        if key in value:
-            raise ValueError("duplicate JSON field")
-        value[key] = item
-    return value
 
 
 def _json(body):
@@ -105,11 +95,11 @@ class HarnessApp:
         if role is None:
             raise _HTTPError(404, "not_found")
         auth = headers.get(b"authorization", b"")
-        if not auth.startswith(b"Bearer ") or not 20 <= len(auth[7:]) <= 4096:
+        if not auth.startswith(b"Bearer "):
             raise _HTTPError(401, "unauthorized")
         try:
             token = auth[7:].decode("ascii")
-            if any(ord(c) <= 32 or ord(c) >= 127 for c in token):
+            if not _header_value(token):
                 raise ValueError()
             principal = await asyncio.to_thread(self.store.authenticate, token)
         except (HarnessError, ValueError, UnicodeError):
@@ -147,7 +137,7 @@ class HarnessApp:
             raise _HTTPError(400, "invalid_length")
         if binary:
             lease = headers.get(b"x-harness-lease", b"").decode("ascii")
-            if not 20 <= len(lease) <= 200 or any(ord(c) <= 32 or ord(c) >= 127 for c in lease):
+            if not _header_value(lease, 200):
                 raise _HTTPError(400, "invalid_lease")
             result = await asyncio.to_thread(self.store.put_artifact, principal, match[1], lease, match[3], bytes(data))
         else:

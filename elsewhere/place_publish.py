@@ -33,12 +33,13 @@ import re
 import secrets
 import socket
 import ssl
-import stat
 import sys
 import threading
 import time
 from dataclasses import dataclass
 from typing import Callable
+
+from . import platform_io
 
 
 HOST = "apis.roblox.com"
@@ -98,10 +99,10 @@ def _validate(options: Options) -> None:
 
 
 def _check_path(path: Path) -> None:
-    for component in (*reversed(path.parents), path):
-        info = component.lstat()
-        if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & 0x400:
-            raise PublishError("Symlinks and Windows reparse points are not allowed in file paths.")
+    try:
+        platform_io.check_path(path)
+    except platform_io.FileError:
+        raise PublishError("Symlinks and Windows reparse points are not allowed in file paths.") from None
 
 
 def _windows_private(fd: int) -> bool:
@@ -178,66 +179,25 @@ def _read_file(path: Path, limit: int, *, private: bool = False) -> bytes:
     POSIX opens each directory relative to an already opened directory descriptor
     with O_NOFOLLOW, preventing symlink swap races including parent components.
     """
-    fd = directory = None
     try:
-        path = Path(path)
-        if ".." in path.parts:
-            raise PublishError("Parent traversal is not allowed in file paths.")
-        path = path.absolute()
-        _check_path(path)
-        if not stat.S_ISREG(path.lstat().st_mode):
-            raise PublishError("Input must be a regular file, not a directory or special device.")
-        flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NONBLOCK", 0)
-        flags |= getattr(os, "O_NOFOLLOW", 0)
-        if os.name == "posix":
-            directory = os.open(path.anchor, os.O_RDONLY | os.O_DIRECTORY)
-            for part in path.parts[1:-1]:
-                child = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=directory)
-                os.close(directory)
-                directory = child
-            fd = os.open(path.name, flags, dir_fd=directory)
-        else:
-            fd = os.open(path, flags)
-        before = os.fstat(fd)
-        if not stat.S_ISREG(before.st_mode) or not 0 < before.st_size <= limit:
-            raise PublishError("Input must be a nonempty regular file within the local size limit.")
-        if private:
-            if before.st_nlink != 1:
-                raise PublishError("Key file must not have multiple hard links.")
-            if os.name == "posix":
-                secure = before.st_uid == os.getuid() and before.st_mode & 0o077 == 0
-            elif os.name == "nt":
-                secure = _windows_private(fd)
-            else:
-                secure = False
-            if not secure:
-                raise PublishError("Key file must be owner-only and owned by the current operator.")
-        chunks = []
-        remaining = limit + 1
-        while remaining:
-            chunk = os.read(fd, min(remaining, 65536))
-            if not chunk:
-                break
-            chunks.append(chunk)
-            remaining -= len(chunk)
-        data = b"".join(chunks)
-        after = os.fstat(fd)
-        _check_path(path)
-        current = path.lstat()
-        def identity(info):
-            return (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
-        if identity(before) != identity(after) or identity(after) != identity(current) or len(data) != before.st_size:
-            raise PublishError("File changed during the bounded read; use a stable reviewed file.")
-        return data
-    except PublishError:
-        raise
+        # Non-private place hardlinks remain supported. Credentials do not.
+        return platform_io.read_snapshot(path, limit, single_link=private, verify_path=True,
+            owner=private and os.name == "posix", forbidden_mode=0o077 if private and os.name == "posix" else 0,
+            private_check=(lambda fd: os.name == "nt" and _windows_private(fd))
+                          if private and os.name != "posix" else None)
+    except platform_io.FileError as exc:
+        messages = {
+            "traversal": "Parent traversal is not allowed in file paths.",
+            "symlink": "Symlinks and Windows reparse points are not allowed in file paths.",
+            "type": "Input must be a regular file, not a directory or special device.",
+            "size": "Input must be a nonempty regular file within the local size limit.",
+            "links": "Key file must not have multiple hard links.",
+            "permissions": "Key file must be owner-only and owned by the current operator.",
+            "changed": "File changed during the bounded read; use a stable reviewed file.",
+        }
+        raise PublishError(messages[str(exc)]) from None
     except Exception:
         raise PublishError("Unable to safely read the local file; check type, permissions and path.") from None
-    finally:
-        if fd is not None:
-            os.close(fd)
-        if directory is not None:
-            os.close(directory)
 
 
 def _read_key(path: Path) -> str:
@@ -340,14 +300,7 @@ def _object(raw: bytes) -> dict:
         raise PublishError("Invalid or oversized Roblox response.")
     try:
         # Duplicate keys are ambiguous: do not let an attacker choose parser semantics.
-        def pairs(items):
-            result = {}
-            for key, value in items:
-                if key in result:
-                    raise ValueError
-                result[key] = value
-            return result
-        value = json.loads(raw, object_pairs_hook=pairs)
+        value = json.loads(raw, object_pairs_hook=platform_io.unique_object)
         if not isinstance(value, dict):
             raise ValueError
         return value

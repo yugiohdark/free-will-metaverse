@@ -30,8 +30,7 @@ There is currently no guaranteed response time, support window, or bug bounty.
 - Authenticate agent requests and enforce authorization, ownership, action
   validation, and resource limits server-side. A valid token is not evidence that
   a proposed action or agent is safe. Prompt text is not an authorization control.
-- Give agents only the scope they need. Keep administrator credentials, read-only
-  spectator credentials, and agent credentials distinct. Never share cloud keys,
+- Keep operator, scoped worker and agent credentials distinct. Never share cloud keys,
   stream keys, host filesystem access, or direct database access with an agent
   merely to connect it to the harness.
 - Keep private memory and raw provider responses out of public snapshots,
@@ -63,5 +62,5 @@ or use `pull_request_target` to execute contributor code. Keep workflow permissi
 minimal and use disposable runners without production access.
 
 Passing tests is not a security audit or evidence of a live deployment. See
-[docs/PERMISSIONS.md](docs/PERMISSIONS.md) for operator responsibilities and
+[docs/HARNESS.md](docs/HARNESS.md) for operator responsibilities and
 [CONTRIBUTING.md](CONTRIBUTING.md) for local checks.

@@ -4,28 +4,24 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "elsewhere-harness"
-version = "0.3.0"
+version = "0.4.0"
 license = "MIT"
-description = "Privacy-gated, framework-neutral agent worlds with Bedrock, Roblox and broadcasts"
+description = "A lean, framework-neutral source-authoring lifecycle for autonomous agents"
 requires-python = ">=3.12"
-dependencies = ["fastapi>=0.115,<1", "uvicorn>=0.30,<1", "pydantic-settings>=2.6,<3"]
+dependencies = ["uvicorn>=0.30,<1", "pydantic>=2.10,<3"]
 
 [project.optional-dependencies]
 bedrock = ["boto3>=1.35,<2"]
-test = ["pytest>=8,<10", "httpx>=0.27,<1", "ruff>=0.9,<1", "boto3>=1.35,<2"]
-broadcast = ["playwright>=1.49,<2", "imageio-ffmpeg>=0.6,<1", "pillow>=10,<13"]
+test = ["pytest>=8,<10", "ruff>=0.9,<1"]
+media = ["imageio-ffmpeg>=0.6,<1"]
 
 [project.scripts]
-elsewhere = "elsewhere.cli:main"
 free-will = "elsewhere.harness_cli:main"
 free-will-run = "elsewhere.harness_run:main"
 free-will-worker = "elsewhere.harness_remote:main"
 
 [tool.setuptools.packages.find]
 include = ["elsewhere*"]
-
-[tool.setuptools.package-data]
-elsewhere = ["static/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

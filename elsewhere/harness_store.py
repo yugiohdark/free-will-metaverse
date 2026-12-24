@@ -41,10 +41,10 @@ import stat
 import time
 
 from pydantic import ValidationError
+from .harness_sdk import ARTIFACT_LIMIT as MAX_ARTIFACT_BYTES, ARTIFACT_NAMES
 from .harness_types import (HarnessError, ProjectPolicy,
                             StageResult, SubmitRequest, Settlement, STAGES)
 
-MAX_ARTIFACT_BYTES = 16 * 1024 * 1024
 MAX_RUN_BYTES = 64 * 1024 * 1024
 LEASE_SECONDS = 300
 
@@ -183,14 +183,9 @@ class HarnessStore:
     @contextmanager
     def _tx(self):
         try:
-            with self._connection() as db:
+            with self._connection() as db, db:
                 db.execute("BEGIN IMMEDIATE")
-                try:
-                    yield db
-                    db.commit()
-                except BaseException:
-                    db.rollback()
-                    raise
+                yield db
         except (sqlite3.Error, OSError):
             raise HarnessError("store_unavailable") from None
 
@@ -416,7 +411,7 @@ class HarnessStore:
     def put_artifact(self, principal, run_id, lease, name, data: bytes) -> dict:
         if type(data) is not bytes or not 0 < len(data) <= MAX_ARTIFACT_BYTES:
             raise HarnessError("artifact_size")
-        if not isinstance(name, str) or name not in ("place.rbxlx", "preview.png", "recording.mp4", "playtest.json"):
+        if not isinstance(name, str) or name not in ARTIFACT_NAMES:
             raise HarnessError("artifact_name")
         with self._tx() as db:
             run = self._lease(db, principal, run_id, lease)
@@ -438,7 +433,7 @@ class HarnessStore:
             return metadata
 
     def get_artifact(self, principal, run_id, name) -> bytes:
-        if not isinstance(name, str) or name not in ("place.rbxlx", "preview.png", "recording.mp4", "playtest.json"):
+        if not isinstance(name, str) or name not in ARTIFACT_NAMES:
             raise HarnessError("artifact_name")
         with self._tx() as db:
             project = self._auth(db, principal, "worker")
