@@ -1,0 +1,17 @@
+.venv/
+.env
+*.sqlite3*
+data/
+artifacts/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+*.mp4
+*.log
+secrets/
+*.token
+*.review.json
+*.private.json
+dist/
+build/

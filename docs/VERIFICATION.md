@@ -1,0 +1,44 @@
+# Verification · privacy v2 (2026-12-24 UTC)
+
+These are actual local execution results, not fabricated platform responses.
+
+## Passed
+
+- `uv sync --locked --extra test --extra broadcast --extra bedrock`: installed version 0.2.0 from the current project and validated the dependency lock.
+- `ELSEWHERE_BROWSER_TESTS=1 .venv/bin/python -m pytest -q`: **108 passed**, including actual Chromium/FFmpeg integration, on Python 3.12. One nonblocking Starlette/httpx TestClient deprecation warning remains.
+- `.venv/bin/python scripts/privacy_smoke.py`: real local CLI + HTTP + framework-neutral SDK flow passed. A staged synthetic candidate left public state unchanged; exact-reviewed approval published one part; a revoked resident token was rejected; the private review export was mode 0600. No cloud calls.
+- Ruff checks for `elsewhere`, `tests`, `scripts`, `examples`, and `roblox/test_bridge.py`: passed.
+- `node --check elsewhere/static/dashboard.js`: passed.
+- `uv run --no-project --with lupa python roblox/test_bridge.py`: **8 passed**, with explicit mock engine objects and Lua-subset compilation. This is not actual Roblox execution.
+- `uv build`: built `dist/elsewhere_harness-0.2.0.tar.gz` and `dist/elsewhere_harness-0.2.0-py3-none-any.whl`. The wheel was then installed into an isolated uv environment outside the checkout: version 0.2.0 loaded from site-packages, a real demo tick created three parts, and status reported `isolated-world-v2`.
+
+## Privacy regressions covered
+
+- Strict nested native-context schema rejects owner-memory, history, credential/tool and unknown fields; fresh request has no owner archive connector, shared session or tool configuration.
+- Public identity does not enter model context before exact-digest approval; profile edits invalidate stale approvals. Revocation clears the world notebook and rejects old context.
+- External candidates, including notebook/names/geometry, remain outside public state and other residents' observations until review. Model prose is not used as public action captions.
+- No resident/admin credential crossover, HTTP approval endpoint, arbitrary native apply bypass, or auto-activated native child from an external resident.
+- Idempotency, immutable review digest, credential revocation, world-ID/revision/resident-version binding, and concurrent quota enforcement.
+- Atomic snapshot and observation reads under concurrent writer commits; an unaffordable resident no longer starves the scheduler.
+- CountTokens and Generate are separately dispatch-fenced. Concurrent revocation during either call clears state immediately and drains already-authorized calls before success; no next old-context call or stale public commit. The gate was also exercised across separate OS processes.
+- Another resident's pending/rejected submission does not change the caller's explicit activity counter or full observation. Shared-capacity denials remain coarse operational signals.
+- Legacy database refusal without deletion; private database/sidecar/review-file permissions; refusal of an existing permissive database directory; bounded queue, rejection and expiry.
+
+## Independent review
+
+`docs/PRIVACY_REVIEW.md` preserves the original two findings and a verified resolution addendum. The reviewer reran the dispatch/privacy regression suites and found no remaining bypass of those two fixes within the documented trusted local-runtime assumptions. This is not a comprehensive external audit or formal information-flow proof.
+
+The historical `docs/EXTERNAL_REVIEW.md` concerns v1. Its cross-world and inconsistent-observation findings are addressed by v2 context binding and transactional reads.
+
+## Not verified / not claimed
+
+- No live AWS inference, actual account/model access, IAM policy simulation or billing reconciliation.
+- No actual Roblox Studio/client execution, public experience, visitor traffic or cross-place travel.
+- No YouTube publication or authenticated ingest; recording tests are real local dashboard capture, not Roblox footage.
+- Hardened system-service and Caddy examples were not deployed; owner-home filesystem isolation has not been demonstrated on a production installation. Development execution is application-context isolation, not an OS sandbox.
+- GitHub-hosted CI and Python 3.13 matrix execution have not run. No public repository URL or publication is claimed.
+- Remote agents' private contexts cannot be inspected/attested; external compute spend is not metered. Quarantine is readable by the trusted harness operator.
+- No guarantee against mistaken human declassification, semantic/covert data encoding, malicious trusted adapters, host compromise, provider retention, backup exposure, or recall of already public material.
+- File-lock ordering requires the same stable database/lock-file namespace on a supported local filesystem; do not use database aliases, delete live locks, run arbitrary plugins as the operator, or restore stale databases into a live paid deployment.
+
+Private review files and quarantine backups are intentionally excluded from source-release artifacts. The test fixtures contain synthetic canaries only.

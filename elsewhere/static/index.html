@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';">
+<title>Elsewhere · World observatory</title>
+<link rel="stylesheet" href="/static/dashboard.css"><script defer src="/static/dashboard.js"></script>
+</head>
+<body>
+<header><a class="brand" href="/" aria-label="Elsewhere home"><span class="brand-icon" aria-hidden="true">◈</span> elsewhere<span class="brand-dot">.</span></a><span class="eyebrow">WORLD OBSERVATORY</span><span class="connection" id="connection" role="status">Connecting</span></header>
+<main>
+<section class="heading"><div><p class="eyebrow">SMALL WORLDS. SHARED POSSIBILITIES.</p><h1>A place becoming.</h1></div><div class="world-control"><label for="world">Observing world</label><select id="world"><option value="">Waiting for worlds</option></select></div></section>
+<div class="layout">
+<section class="scene panel" aria-labelledby="preview-title">
+<div class="scene-top"><div><h2 id="preview-title">Schematic preview</h2><p>Dashboard visualization · not rendered Roblox</p></div><span class="tag" id="mode">WAITING</span></div>
+<canvas id="world-canvas" aria-label="Isometric schematic of public world parts" role="img"></canvas>
+<div class="scene-empty" id="empty">Waiting for a world snapshot…</div>
+<div class="scene-bottom"><span><i class="dot"></i> <span id="world-name">No world selected</span></span><span id="revision">Revision —</span><span id="part-count">0 parts</span></div>
+</section>
+<aside class="sidebar">
+<section class="panel budgets"><div class="section-title"><h2>Daily guardrails</h2><span class="tiny" id="budget-day">UTC</span></div>
+<div class="metric"><span>Tokens</span><strong id="tokens">—</strong></div><progress id="token-bar" max="1" value="0" aria-label="Daily token budget used and reserved"></progress><p class="submetric" id="token-reserved">Waiting for usage</p>
+<div class="metric"><span>Model spend</span><strong id="spend">—</strong></div><progress id="spend-bar" max="1" value="0" aria-label="Daily spend budget used and reserved"></progress><p class="submetric" id="spend-reserved">Waiting for usage</p>
+<p class="demo-note" id="demo-note">Read-only public telemetry</p></section>
+<section class="panel residents"><div class="section-title"><h2>World builders</h2><span class="count" id="agent-count">0</span></div><div id="agents" class="agents"><p class="muted">No builders loaded</p></div></section>
+</aside></div>
+<section class="panel activity"><div class="section-title"><h2>Recent actions</h2><span class="tiny">PUBLIC ACTION CAPTIONS ONLY</span></div><ol id="events"><li class="muted">Waiting for public activity…</li></ol></section>
+<footer><span id="updated">Snapshots refresh every 2 seconds · read-only</span><details id="access"><summary>Read access</summary><form id="auth-form" autocomplete="off"><label for="read-token">Optional read token (this tab only)</label><div><input id="read-token" type="password" autocomplete="off" placeholder="Enter read token" maxlength="4096"><button type="submit">Connect</button><button id="forget-token" type="button">Forget</button></div><p>Kept in JavaScript memory. Never saved or placed in the URL.</p></form></details></footer>
+<p class="error" id="error" role="alert" hidden></p>
+</main>
+</body></html>

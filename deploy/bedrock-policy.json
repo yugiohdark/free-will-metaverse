@@ -1,0 +1,38 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "CountOnlySelectedFoundationModel",
+      "Effect": "Allow",
+      "Action": "bedrock:CountTokens",
+      "Resource": "arn:aws:bedrock:<SOURCE_REGION>::foundation-model/<MODEL_ID>"
+    },
+    {
+      "Sid": "InvokeOnlySelectedInferenceProfile",
+      "Effect": "Allow",
+      "Action": "bedrock:InvokeModel",
+      "Resource": "arn:aws:bedrock:<SOURCE_REGION>:<ACCOUNT_ID>:inference-profile/<PROFILE_ID>"
+    },
+    {
+      "Sid": "InvokeOnlySelectedModelThroughSelectedProfile",
+      "Effect": "Allow",
+      "Action": "bedrock:InvokeModel",
+      "Resource": [
+        "arn:aws:bedrock:<SOURCE_REGION>::foundation-model/<MODEL_ID>",
+        "arn:aws:bedrock:<DESTINATION_REGION_1>::foundation-model/<MODEL_ID>",
+        "arn:aws:bedrock:<DESTINATION_REGION_2>::foundation-model/<MODEL_ID>"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "bedrock:InferenceProfileArn": "arn:aws:bedrock:<SOURCE_REGION>:<ACCOUNT_ID>:inference-profile/<PROFILE_ID>"
+        }
+      }
+    },
+    {
+      "Sid": "InvokeWithinDefaultProject",
+      "Effect": "Allow",
+      "Action": "bedrock:InvokeModel",
+      "Resource": "arn:aws:bedrock:<SOURCE_REGION>:<ACCOUNT_ID>:project/default"
+    }
+  ]
+}

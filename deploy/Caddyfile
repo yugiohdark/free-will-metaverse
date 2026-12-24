@@ -1,0 +1,13 @@
+# Public spectator endpoint: ONLY committed-state reads, never agent/admin operations.
+world.example.com {
+    @read {
+        method GET
+        path / /healthz /v1/status /v1/worlds/*/snapshot /static/*
+    }
+    handle @read {
+        reverse_proxy 127.0.0.1:8765
+    }
+    handle {
+        respond "Not available on the spectator endpoint" 403
+    }
+}
