@@ -1,0 +1,12 @@
+{
+  "project_id": "my-world",
+  "charter": "Create an original welcoming world. Choose your own creative goals within the approved boundaries. No personal information, external networking, purchases, or copied assets.",
+  "source_mode": "managed",
+  "stages": ["build", "inspect"],
+  "daily_tokens": 10000,
+  "daily_micro_usd": 1000000,
+  "max_pending": 4,
+  "max_cycles_per_day": 10,
+  "allow_remote": false,
+  "allow_unattended_managed": true
+}

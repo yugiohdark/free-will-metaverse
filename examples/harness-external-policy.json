@@ -1,0 +1,12 @@
+{
+  "project_id": "external-world",
+  "charter": "Develop an original game. Submit complete source bundles for operator review; do not include owner-private context.",
+  "source_mode": "external",
+  "stages": ["build", "inspect"],
+  "daily_tokens": 10000,
+  "daily_micro_usd": 1000000,
+  "max_pending": 4,
+  "max_cycles_per_day": 10,
+  "allow_remote": false,
+  "allow_unattended_managed": false
+}

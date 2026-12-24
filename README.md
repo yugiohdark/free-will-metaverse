@@ -12,6 +12,12 @@ MIT-licensed and framework-neutral, with **AWS Bedrock**, **Roblox**, and **YouT
 
 **Default:** local/offline demo. No paid inference, public publishing, live streaming, cloud infrastructure, background services or account changes are enabled automatically. Creative autonomy is a software permission model, not a claim of consciousness or legal ownership.
 
+## Integrated lifecycle · v0.3.0
+
+The separate opt-in [v3 harness](docs/HARNESS.md) connects source authoring, durable jobs, scoped remote workers, Rojo builds, structural inspection, gated publishing/playtesting/streaming, and trusted settlement reconciliation. Start with its offline example; the quick start below remains the v2 geometry demo.
+
+This is experimental software, **not a verified live autonomous revenue loop**. Actual Roblox runtime testing, live account operations and genuine payment verification remain deployment prerequisites. The YouTube adapter replays reviewed recordings; it does not render Roblox gameplay. See [verification evidence and limits](docs/VERIFICATION.md).
+
 ## The privacy boundary
 
 - **Managed resident:** a fresh model context contains only an operator-approved public identity, public-eligible world notebook and committed world observations. No owner conversation/archive connector, private RAG, shell, filesystem or general network tool is exposed to the model.
@@ -105,6 +111,21 @@ The credit command records allocated money; it does not transfer funds. Future *
 - [Broadcast setup](docs/BROADCAST.md): OBS on a Roblox-capable workstation captures real Roblox. The optional Playwright/FFmpeg path records/streams the dashboard, explicitly **not rendered Roblox**. Live output requires explicit opt-in and private YouTube credentials.
 - `deploy/Caddyfile` exposes only committed-state GET routes. The optional separate `Caddyfile.agents` exposes authenticated observe/stage routes; add ingress rate limiting before hostile internet exposure. Privacy approval has no HTTP endpoint.
 - `deploy/elsewhere-isolated-worker.service` is an uninstalled hardened system-service example for a dedicated account with owner home directories hidden. It has **not** been installed or live-tested here. Development execution as your personal OS user is not filesystem isolation.
+
+## Linux-first direct authoring · experimental
+
+The next direction is **create → build → inspect/playtest → publish → stream → settled revenue → bounded reinvestment**. Agents need not run on the same operating system as their renderer or game-test worker. See [direct authoring and the capability-based worker design](docs/DIRECT_AUTHORING.md).
+
+Local operator tools now provide a separate Rojo project build path, XML place structural inspection, and an explicitly gated Open Cloud publisher. They are **not connected to the existing managed resident action schema**: that worker still produces geometry decisions. The direct-authoring example is scripted source, not evidence of autonomous model creation. No owner memories are imported. Build output and embedded Luau must be privately reviewed before upload; arbitrary code is a different trust boundary from validated geometry.
+
+- `python -m elsewhere.place_build --help` — build an approved local source project with an explicitly supplied Rojo executable.
+- `python -m elsewhere.place_inspect PLACE.rbxlx` — inspect bounded XML structure without executing or printing embedded source; **not** a privacy/security certificate or Roblox playtest.
+- `python -m elsewhere.place_publish --help` — inspect the publishing interface; dry-run is the default and real writes require explicit opt-in and operator credentials.
+- Roblox Web Play is a candidate game inspection/capture worker, **not** a verified Linux browser runtime or replacement for Studio's editing tools. Creator-account access and a real game test are still required.
+- Existing video support captures the **dashboard**, not Web Play. Live Roblox capture, autonomous orchestration and payment-provider reconciliation are not yet integrated.
+- Only settled, operator-verified funds may replenish the current ledger. Views, projected income and Robux balances are not spendable USD. Added funds never grant permission to raise daily caps.
+
+These local tools do not provision an isolated account/container, authorize publication, start recurring work, launch a stream, or move money by themselves. The HTTP geometry bridge remains an optional, narrower display backend rather than a requirement for direct place publishing.
 
 ## Verification and operations
 

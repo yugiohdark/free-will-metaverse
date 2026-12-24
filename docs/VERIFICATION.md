@@ -2,7 +2,15 @@
 
 These are actual local execution results, not fabricated platform responses.
 
-## Passed
+## Integrated v0.3.0 publication checks
+
+The latest local full run passed **651 tests**, with browser tests enabled and an explicit Rojo 7.4.4 executable; none skipped. Ruff passed. The separate **8 offline Roblox bridge tests**, JavaScript syntax check and real local privacy smoke passed. One nonblocking Starlette/httpx deprecation warning remains. These results supersede the older milestone counts below; they are not additive.
+
+Coverage includes actual local HTTP/SDK transport, SQLite persistence, Rojo build and structural inspection, managed synthetic creative cycles, settlement/reversal fixtures, and local FFmpeg decoding/encoding. YouTube status and delivery tests use explicit synthetic transports: no authenticated ingest, actual Roblox engine session, paid inference or genuine platform payout was exercised.
+
+The integrated lifecycle and trusted settlement inbox are now implemented separately from the v2 resident engine. Account-specific runtime isolation, actual engine gameplay, real publishing/streaming and independently authenticated payment settlement remain deployment prerequisites. See [HARNESS.md](HARNESS.md). Historical milestone statements below describe their earlier snapshots, not the current implementation inventory.
+
+## Passed (historical privacy-v2 milestone)
 
 - `uv sync --locked --extra test --extra broadcast --extra bedrock`: installed version 0.2.0 from the current project and validated the dependency lock.
 - `ELSEWHERE_BROWSER_TESTS=1 .venv/bin/python -m pytest -q`: **108 passed**, including actual Chromium/FFmpeg integration, on Python 3.12. One nonblocking Starlette/httpx TestClient deprecation warning remains.
@@ -42,3 +50,17 @@ The historical `docs/EXTERNAL_REVIEW.md` concerns v1. Its cross-world and incons
 - File-lock ordering requires the same stable database/lock-file namespace on a supported local filesystem; do not use database aliases, delete live locks, run arbitrary plugins as the operator, or restore stale databases into a live paid deployment.
 
 Private review files and quarantine backups are intentionally excluded from source-release artifacts. The test fixtures contain synthetic canaries only.
+
+## Direct-authoring local milestone
+
+These additional results concern the experimental operator tools, not a completed autonomous creative/revenue loop:
+
+- Full local suite with `ELSEWHERE_BROWSER_TESTS=1` and an explicit `ROJO_EXECUTABLE`: **357 passed**, including existing real browser/encoder tests and the real Rojo build. Ruff, JavaScript syntax, the **8 offline Roblox bridge tests**, and the real local privacy smoke flow also passed. A fresh independent source review found no blocking issues for experimental operator-only use; its two minor findings were addressed with sanitized parser errors and matching 16 MiB artifact limits, backed by three additional regressions.
+- Official **Rojo 7.4.4** Linux executable built the checked-in synthetic direct-place example into an actual XML place: **5,194 bytes, 8 serialized instances, 1 embedded source property**. The example includes a server Luau gameplay script. Rojo compilation and XML inspection do **not** execute that script or establish gameplay correctness.
+- `scripts/direct_place_smoke.py --rojo /absolute/path/to/rojo` exercised the real build → structural inspection → local publisher dry-run. Its place ID `1` is explicitly synthetic; no request was sent. Live platform calls and paid inference calls: **zero**.
+- The publisher's network behavior was tested with synthetic transports, including explicit live gating, response validation, bounded polling, no redirect following and no upload retries. No authenticated Roblox operation was performed.
+- A fresh ephemeral Chromium session launched on Linux and reported WebGL2 support. Creator Hub redirected to the Roblox login page. This is browser preflight only: **Web Play, game rendering, capture and unattended session behavior remain unverified**. No account credentials or existing personal browser profile were used.
+- A rebuilt wheel was installed in an isolated environment outside the checkout; its structural-inspection and publisher dry-run commands succeeded on the real artifact. The source archive includes the direct-place example and smoke script; package inventory excluded runtime data, tokens and built places.
+- The existing native resident still produces the original bounded geometry actions. Arbitrary-code isolation, capability scheduling, a scoped publishing broker, actual game capture and automatic settled-payment reconciliation are not implemented by these CLIs. No recurring worker or live stream was started.
+
+Built places are ignored by Git because they may embed sensitive source. All developer review reports remain outside the repository. See [DIRECT_AUTHORING.md](DIRECT_AUTHORING.md) for the intended lifecycle and activation requirements.

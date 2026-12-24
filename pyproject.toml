@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "elsewhere-harness"
-version = "0.2.0"
+version = "0.3.0"
 license = "MIT"
 description = "Privacy-gated, framework-neutral agent worlds with Bedrock, Roblox and broadcasts"
 requires-python = ">=3.12"
@@ -17,6 +17,9 @@ broadcast = ["playwright>=1.49,<2", "imageio-ffmpeg>=0.6,<1", "pillow>=10,<13"]
 
 [project.scripts]
 elsewhere = "elsewhere.cli:main"
+free-will = "elsewhere.harness_cli:main"
+free-will-run = "elsewhere.harness_run:main"
+free-will-worker = "elsewhere.harness_remote:main"
 
 [tool.setuptools.packages.find]
 include = ["elsewhere*"]

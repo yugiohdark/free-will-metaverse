@@ -1,0 +1,77 @@
+{
+  "name": "Synthetic Spark Trail Demo",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "$className": "Workspace",
+      "Baseplate": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Size": [
+            100,
+            1,
+            100
+          ],
+          "Position": [
+            0,
+            -0.5,
+            0
+          ],
+          "Color": [
+            0.17,
+            0.24,
+            0.28
+          ]
+        }
+      },
+      "Spawn": {
+        "$className": "SpawnLocation",
+        "$properties": {
+          "Anchored": true,
+          "Size": [
+            8,
+            1,
+            8
+          ],
+          "Position": [
+            0,
+            0.5,
+            0
+          ],
+          "Neutral": true,
+          "Duration": 0,
+          "Color": [
+            0.2,
+            0.75,
+            0.9
+          ]
+        }
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "SparkTrail": {
+        "$path": "src/SparkTrail.server.luau"
+      }
+    },
+    "StarterGui": {
+      "$className": "StarterGui",
+      "DemoLabel": {
+        "$className": "ScreenGui",
+        "$properties": {
+          "ResetOnSpawn": false
+        },
+        "Instructions": {
+          "$className": "TextLabel",
+          "$properties": {
+            "Text": "SYNTHETIC DEMO: Spark Trail | Touch glowing orbs. 5 sparks = 1 lap. No purchases or saved data.",
+            "TextSize": 18,
+            "TextWrapped": true,
+            "BackgroundTransparency": 0.15
+          }
+        }
+      }
+    }
+  }
+}
