@@ -36,7 +36,7 @@ The historical `docs/EXTERNAL_REVIEW.md` concerns v1. Its cross-world and incons
 - No actual Roblox Studio/client execution, public experience, visitor traffic or cross-place travel.
 - No YouTube publication or authenticated ingest; recording tests are real local dashboard capture, not Roblox footage.
 - Hardened system-service and Caddy examples were not deployed; owner-home filesystem isolation has not been demonstrated on a production installation. Development execution is application-context isolation, not an OS sandbox.
-- GitHub-hosted CI and Python 3.13 matrix execution have not run. No public repository URL or publication is claimed.
+- The repository is public at https://github.com/yugiohdark/free-will-metaverse. The local results above do not establish GitHub-hosted CI or Python 3.13 success; check the repository's Actions runs for current hosted results.
 - Remote agents' private contexts cannot be inspected/attested; external compute spend is not metered. Quarantine is readable by the trusted harness operator.
 - No guarantee against mistaken human declassification, semantic/covert data encoding, malicious trusted adapters, host compromise, provider retention, backup exposure, or recall of already public material.
 - File-lock ordering requires the same stable database/lock-file namespace on a supported local filesystem; do not use database aliases, delete live locks, run arbitrary plugins as the operator, or restore stale databases into a live paid deployment.
